@@ -1,34 +1,26 @@
-import cv2
 from ultralytics import YOLO
 
-# 1. Update this path to match your actual training folder name
-# If you used name="road_hazard_v1" in train.py, use that here
+# Load your model
 model = YOLO("runs/detect/road_hazard_v1/weights/best.pt")
 
-# Open webcam
-cap = cv2.VideoCapture(0)
+# Path to your 4K video
+source_path = "test.mp4"
 
-if not cap.isOpened():
-    print("Error: Could not open webcam.")
-    exit()
+# FIX: Added stream=True and removed show=True to save memory
+# We will save the video and watch it after it's finished.
+results = model.predict(
+    source=source_path, 
+    save=True,          # Saves the output to runs/detect/predict/
+    show=False,         # Disable live preview to stop the memory crash
+    conf=0.3, 
+    device=0,           # Use your RTX 2050
+    stream=True,        # 🔥 CRITICAL: Processes one frame at a time (Generator mode)
+    imgsz=640           # Keeps inference fast
+)
 
-while True:
-    ret, frame = cap.read()
-    if not ret:
-        print("Error: Failed to capture image.")
-        break
-    
-    # 2. Add stream=True for better performance in real-time
-    # Add conf=0.5 to only show confident detections
-    results = model(frame, stream=True, conf=0.5)
+# Since we used stream=True, we need to iterate through the results to trigger the saving
+print("Processing video... Please wait.")
+for r in results:
+    pass 
 
-    for r in results:
-        annotated_frame = r.plot()
-        cv2.imshow("Road Hazard Detection", annotated_frame)
-    
-    # Press 'q' to quit
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break
-
-cap.release()
-cv2.destroyAllWindows()
+print("Done! You can find the output video in: runs/detect/predict/")
